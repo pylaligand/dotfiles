@@ -199,14 +199,29 @@ if [ "$(readlink "$HOME/.bashrc")" != "$DOTFILES_DIR/.my.bashrc" ]; then
     fi
 fi
 
-# macOS terminals (Terminal.app, iTerm2) source .bash_profile, not .bashrc.
-# Create .bash_profile that sources .bashrc so our config is always loaded.
-if [ "$OS" = "Darwin" ] && [ ! -f "$HOME/.bash_profile" ]; then
-    cat > "$HOME/.bash_profile" <<'EOF'
-# Source .bashrc if it exists (keeps one config for both login and non-login shells)
-[ -f "$HOME/.bashrc" ] && . "$HOME/.bashrc"
-EOF
-    echo "  Added .bash_profile"
+# macOS terminals (Terminal.app, iTerm2) start login shells, which read only
+# .bash_profile, not .bashrc. Make sure .bash_profile sources .bashrc so our
+# config is always loaded, including when a pre-existing .bash_profile is there.
+if [ "$OS" = "Darwin" ]; then
+    BASH_PROFILE="$HOME/.bash_profile"
+    BASHRC_SOURCE_LINE='[ -f "$HOME/.bashrc" ] && . "$HOME/.bashrc"'
+    if [ ! -e "$BASH_PROFILE" ]; then
+        printf '# Source .bashrc (keeps one config for both login and non-login shells)\n%s\n' \
+            "$BASHRC_SOURCE_LINE" > "$BASH_PROFILE"
+        echo "  Added .bash_profile"
+    elif ! grep -qF "$BASHRC_SOURCE_LINE" "$BASH_PROFILE"; then
+        if [ -L "$BASH_PROFILE" ]; then
+            # Appending would write through the link into another file.
+            echo "  .bash_profile is a symlink and does not source .bashrc;" >&2
+            echo "  add this line to it manually: $BASHRC_SOURCE_LINE" >&2
+        else
+            # Appended last so our config (e.g. the Starship prompt) wins
+            # over anything the existing profile sets, such as PS1.
+            printf '\n# Added by dotfiles/install.sh: load the shared bash config.\n%s\n' \
+                "$BASHRC_SOURCE_LINE" >> "$BASH_PROFILE"
+            echo "  Appended .bashrc source line to existing .bash_profile"
+        fi
+    fi
 fi
 
 # -- Claude -------------------------------------------------------
