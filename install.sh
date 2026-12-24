@@ -55,7 +55,7 @@ case "$OS" in
     Linux)
         # Packages available in most distros
         run apt-get update
-        run apt-get install -y direnv jq
+        run apt-get install -y direnv jq nano
 
         # Tools installed via their own installers (not in apt or too old)
         if ! has starship; then
@@ -135,7 +135,7 @@ fi
 
 section "Symlinking dotfiles"
 
-for file in .claude/CLAUDE.md .config/git/ignore; do
+for file in .claude/CLAUDE.md .config/git/ignore .config/nano/nanorc; do
     mkdir -p "$(dirname "$HOME/$file")"
     ln -sf "$DOTFILES_DIR/$file" "$HOME/$file"
     echo "  $file -> $DOTFILES_DIR/$file"

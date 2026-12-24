@@ -1,0 +1,2 @@
+# Always show the cursor position in the status bar (-c).
+set constantshow
