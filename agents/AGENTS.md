@@ -16,6 +16,19 @@ These are my personal instructions for any coding agent, in any repository. Wher
 - Bias toward explicit over clever.
 - Access is granted deliberately: a broad grant comes with a reason.
 
+## Writing
+
+What you write for others (comments, documentation, commit messages, pull request titles and descriptions, and messages posted on my behalf) is read by people who were not there when you wrote it, often much later. They should understand it on the first read.
+
+- **Concise.** Say each thing once, in as few words as it takes. Skip the preamble, the restatement of what was just said and the closing summary.
+- **Full sentences.** Concise does not mean cryptic. Keep the articles and connecting words, and do not use arrows, slashes or other shorthand in place of words.
+- **Light formatting.** Write prose by default. Use a list only for items that form one, headings only when there are sections to navigate, and bold rarely.
+- **Plain.** Write the way you would explain it to a colleague out loud: common words, short sentences, active voice. Inflated words ("leverage", "robust", "seamless") and filler ("it's worth noting that", "in order to") only get in the way.
+- **Right level of detail.** Match the detail to what the reader needs. A pull request description explains the approach and the details that matter, and rarely needs function names. A comment can point at the exact case it handles. At any level, be concrete: "skips users without an email address" says more than "handles edge cases".
+- **Self-contained.** The reader has not seen the session that produced the text. Terms coined during it and references to it, such as "as discussed" or "the new approach", mean nothing to them.
+
+Before handing it over, reread it as that reader would, and rewrite any sentence they would have to read twice.
+
 ## Code
 
 ### Dependency direction
@@ -31,7 +44,7 @@ Follow the pattern established in the file at hand, and look at its history when
 A comment conveys what the code cannot: intent, decisions, constraints, non-obvious consequences. It does not restate the code, turn identifiers into sentences, or explain standard patterns. Work left to do is marked `TODO`, preferably with the ticket tracking it: `TODO(<ticket ID>): …`.
 
 - **No backstory.** What prompted the change, what the code used to look like and what comes next belong in the pull request and its ticket.
-- **Self-contained.** A comment makes sense next to the code it is attached to. Context that only existed in the session that produced it, such as a conversation with an agent, does not travel with it.
+- **Self-contained.** A comment makes sense next to the code it is attached to.
 - **In place.** A comment sits right above the code it explains.
 - **Said once.** A comment does not repeat what is documented elsewhere (see DRY under "Engineering preferences").
 
@@ -70,7 +83,7 @@ The title is a readable, imperative sentence that says what the change does, end
 
 ### Description
 
-Keep the description concise. Reviewers have the diff, so the description never narrates the implementation. CI runs the standard validation, so routine checks go unmentioned too: name a test only when it departs from the norm and is noteworthy in itself, and if it is worth running on every change, add it to CI instead. Following an established pattern goes without saying (see "Existing patterns"), so mention one only to explain a departure from it. Plans for follow-up work stay out unless reviewers need them to judge the change.
+Reviewers have the diff, so the description never narrates the implementation. CI runs the standard validation, so routine checks go unmentioned too: name a test only when it departs from the norm and is noteworthy in itself, and if it is worth running on every change, add it to CI instead. Following an established pattern goes without saying (see "Existing patterns"), so mention one only to explain a departure from it. Plans for follow-up work stay out unless reviewers need them to judge the change.
 
 What a description holds, each part only when needed:
 
