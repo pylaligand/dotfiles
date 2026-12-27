@@ -21,6 +21,29 @@ section() {
     "$(tput setaf 6 2>/dev/null || true)" "$1" "$(tput sgr0 2>/dev/null || true)"
 }
 
+# Points the symlink $2 at $1, creating the parent directory of $2 if needed.
+symlink() {
+    mkdir -p "$(dirname "$2")"
+    ln -sf "$1" "$2"
+    echo "  $2 -> $1"
+}
+
+# Applies the jq filter $2 to the JSON file $1, which starts as {} if missing.
+update_json() {
+    mkdir -p "$(dirname "$1")"
+    [ -f "$1" ] || echo '{}' > "$1"
+    json_tmp="$(mktemp)"
+    # jq succeeds with no output on an empty file: abort rather than wipe the file with it.
+    if ! jq "$2" "$1" > "$json_tmp" || [ ! -s "$json_tmp" ]; then
+        rm -f "$json_tmp"
+        echo "Failed to update $1; left it unchanged." >&2
+        exit 1
+    fi
+    # cat rather than mv, which would replace the file if it is a symlink.
+    cat "$json_tmp" > "$1"
+    rm -f "$json_tmp"
+}
+
 DOTFILES_DIR="$(cd "$(dirname "$0")" && pwd)"
 OS="$(uname -s)"
 
@@ -135,10 +158,14 @@ fi
 
 section "Symlinking dotfiles"
 
-for file in .claude/CLAUDE.md .config/git/ignore .config/nano/nanorc; do
-    mkdir -p "$(dirname "$HOME/$file")"
-    ln -sf "$DOTFILES_DIR/$file" "$HOME/$file"
-    echo "  $file -> $DOTFILES_DIR/$file"
+for file in .config/git/ignore .config/nano/nanorc; do
+    symlink "$DOTFILES_DIR/$file" "$HOME/$file"
+done
+
+# One instructions file for every coding agent, under the name each one reads.
+# Gemini reads AGENTS.md thanks to its context.fileName setting under "Agent settings".
+for target in "$HOME/.claude/CLAUDE.md" "${CODEX_HOME:-$HOME/.codex}/AGENTS.md" "$HOME/.gemini/AGENTS.md"; do
+    symlink "$DOTFILES_DIR/agents/AGENTS.md" "$target"
 done
 
 # gitconfig uses [include] instead of symlink so `git config --global` works normally
@@ -152,9 +179,7 @@ if ! grep -q "$DOTFILES_DIR/.gitconfig" "$HOME/.gitconfig" 2>/dev/null; then
 fi
 
 # Starship config (XDG)
-mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}"
-ln -sf "$DOTFILES_DIR/.config/starship.toml" "${XDG_CONFIG_HOME:-$HOME/.config}/starship.toml"
-echo "  starship.toml -> $DOTFILES_DIR/.config/starship.toml"
+symlink "$DOTFILES_DIR/.config/starship.toml" "${XDG_CONFIG_HOME:-$HOME/.config}/starship.toml"
 
 # ── Set default shell ────────────────────────────────────────────
 
@@ -224,7 +249,7 @@ if [ "$OS" = "Darwin" ]; then
     fi
 fi
 
-# -- Claude -------------------------------------------------------
+# -- Coding agents ------------------------------------------------
 
 section "Adding Claude plugins"
 
@@ -238,25 +263,15 @@ if ! claude mcp list 2>/dev/null | grep -q "my-whimsical"; then
     claude mcp add --scope user --transport http my-whimsical https://mcp.whimsical.com/mcp
 fi
 
-section "Claude settings"
+section "Agent settings"
 if has jq; then
-    mkdir -p "$HOME/.claude"
-    CLAUDE_SETTINGS="$HOME/.claude/settings.json"
-    [ -f "$CLAUDE_SETTINGS" ] || echo '{}' > "$CLAUDE_SETTINGS"
-    tmp_settings="$(mktemp)"
     # Seed an empty GH_TOKEN slot in Claude's user settings so it's a one-field edit
     # (//= leaves an already-filled token untouched on re-runs).
     # cleanupPeriodDays: keep session transcripts ~forever.
-    jq '.env.GH_TOKEN //= ""' "$CLAUDE_SETTINGS" \
-        | jq '.env.CLAUDE_AFK_TIMEOUT_MS = "1000000"' \
-        | jq '.cleanupPeriodDays = 36500' > "$tmp_settings"
-    # sh has no pipefail: a failed jq above (e.g. malformed settings.json) leaves
-    # tmp empty with exit 0. Abort rather than wipe the settings with it.
-    if [ ! -s "$tmp_settings" ]; then
-        echo "Failed to update $CLAUDE_SETTINGS; left it unchanged." >&2
-        exit 1
-    fi
-    cat "$tmp_settings" > "$CLAUDE_SETTINGS"
+    update_json "$HOME/.claude/settings.json" \
+        '.env.GH_TOKEN //= "" | .env.CLAUDE_AFK_TIMEOUT_MS = "1000000" | .cleanupPeriodDays = 36500'
+    # Gemini reads only GEMINI.md by default; AGENTS.md is the name other agents share.
+    update_json "$HOME/.gemini/settings.json" '.context.fileName = ["AGENTS.md", "GEMINI.md"]'
 fi
 
 # -- gh CLI -------------------------------------------------------
