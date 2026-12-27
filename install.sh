@@ -163,7 +163,7 @@ for file in .config/git/ignore .config/nano/nanorc; do
 done
 
 # One instructions file for every coding agent, under the name each one reads.
-# Gemini reads AGENTS.md thanks to its context.fileName setting under "Agent settings".
+# Antigravity reads its global rules from ~/.gemini.
 for target in "$HOME/.claude/CLAUDE.md" "${CODEX_HOME:-$HOME/.codex}/AGENTS.md" "$HOME/.gemini/AGENTS.md"; do
     symlink "$DOTFILES_DIR/agents/AGENTS.md" "$target"
 done
@@ -263,15 +263,13 @@ if ! claude mcp list 2>/dev/null | grep -q "my-whimsical"; then
     claude mcp add --scope user --transport http my-whimsical https://mcp.whimsical.com/mcp
 fi
 
-section "Agent settings"
+section "Claude settings"
 if has jq; then
     # Seed an empty GH_TOKEN slot in Claude's user settings so it's a one-field edit
     # (//= leaves an already-filled token untouched on re-runs).
     # cleanupPeriodDays: keep session transcripts ~forever.
     update_json "$HOME/.claude/settings.json" \
         '.env.GH_TOKEN //= "" | .env.CLAUDE_AFK_TIMEOUT_MS = "1000000" | .cleanupPeriodDays = 36500'
-    # Gemini reads only GEMINI.md by default; AGENTS.md is the name other agents share.
-    update_json "$HOME/.gemini/settings.json" '.context.fileName = ["AGENTS.md", "GEMINI.md"]'
 fi
 
 # -- gh CLI -------------------------------------------------------
